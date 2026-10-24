@@ -9,6 +9,7 @@ vm.runInNewContext(readFileSync(new URL('../learning.js', import.meta.url), 'utf
 const { TimelineLearning } = context.window;
 const events = context.window.TIMELINE_EVENTS;
 const event = bankId => events.find(card => card.bankId === bankId);
+const eventById = id => events.find(card => card.id === id);
 
 test('WWII-hendelser med presis dato sorteres innenfor samme år', () => {
   assert.ok(TimelineLearning.compareTimelineEvents(event('UT17'), event('UT18')) < 0);
@@ -59,4 +60,27 @@ test('Presise datoer valideres mot kalenderen og kortets årstall', () => {
     Array.from(TimelineLearning.validateEvents(invalid)),
     ['X: ugyldig timelineDate', 'Y: ugyldig timelineDate']
   );
+});
+
+test('Kortinformasjon skjuler årstall og datoer, men beholder tall som beskriver mengder', () => {
+  const disclosures = [];
+  for (const card of events) {
+    for (const match of card.info.matchAll(/(?<![\d,])\d{3,4}(?![\d,])/g)) {
+      const before = card.info.slice(Math.max(0, match.index - 8), match.index);
+      const after = card.info.slice(match.index + match[0].length);
+      const isGroupedNumber = /\d\s$/.test(before) || /^\s*(?:,\s*)?\d{3}\b/.test(after);
+      const isQuantity = /^\s*(?:mennesker|menn|soldater|brukere|gisler|dollar|millioner|år\b)/i.test(after) ||
+        /\bover\s+\d{1,4}\s+tatt\s+som\s+gisler\b/i.test(`${before}${match[0]}${after.slice(0, 30)}`);
+      if (!isGroupedNumber && !isQuantity) disclosures.push(`${card.id}: ${match[0]}`);
+    }
+  }
+  assert.deepEqual(disclosures, []);
+  assert.match(eventById('nils-blir-fodt-1999').info, /Nils blir født da\./);
+  assert.match(eventById('hafrsfjord-tradisjonelt-872').info, /Det er det tradisjonelle årstallet/);
+  assert.match(eventById('11-september-2001').info, /3000 mennesker/);
+  assert.match(eventById('d-dagen-1944').info, /150 000 soldater/);
+  assert.match(eventById('hamas-angriper-israel-2023').info, /1200 mennesker/);
+  assert.match(eventById('hamas-angriper-israel-2023').info, /250 tatt som gisler/);
+  assert.equal(eventById('hamas-angriper-israel-2023').sourceLabel, 'Wikipedia');
+  assert.match(eventById('staten-israel-opprettes-1948').info, /700 000 palestinere/);
 });

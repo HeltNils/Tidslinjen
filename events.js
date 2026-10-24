@@ -192,6 +192,62 @@ window.TIMELINE_EVENTS = [
   {"id":"tananger-ungdomsskole-1976","bankId":"U15","year":1976,"displayYear":"1976","title":"Tananger ungdomsskole åpner","difficulty":1,"category":"Samfunn","period":"Etterkrigstiden","region":"Norge","emoji":"🏫","image":"assets/events/tananger-ungdomsskole.png","info":"Tananger ungdomsskole blir etablert i Sola kommune. Den er i dag en av ungdomsskolene kommunen driver.","tags":["Tananger","Sola","skole","utdanning","lokalhistorie"],"sourceLabel":"Skoleplass.no; Sola kommune","sourceUrl":"https://skoleplass.no/skole/sola/tananger-ungdomsskole","topics":["norsk-historie"],"grades":[8,9,10]},
 ];
 
+const infoMonths = "januar|februar|mars|april|mai|juni|juli|august|september|oktober|november|desember";
+
+function hideEventDates(info) {
+  const quantities = [];
+  const preserveQuantity = quantity => `\uE000${quantities.push(quantity) - 1}\uE001`;
+  const text = info
+    .replace(/\b\d{1,3}(?:[ ,]\d{3})+\b/g, preserveQuantity)
+    .replace(/\bover\s+\d{1,4}\s+tatt\s+som\s+gisler\b/gi, preserveQuantity)
+    .replace(/\b(?:rundt|omtrent|over|under|nesten|mer enn)?\s*\d{1,4}\s+(?:mennesker|menn|soldater|brukere|gisler|år)\b/gi, preserveQuantity);
+  const sanitized = text
+    .replace(new RegExp(`\\d{3,4}\\s*(?:-|–|til)\\s*\\d{3,4}(?:\\s*f\\.?\\s*kr\\.?)?`, "gi"), "denne perioden")
+    .replace(new RegExp(`(fra\\s+)?(?:${infoMonths})\\s+\\d{3,4}\\s+til\\s+(?:${infoMonths})\\s+\\d{3,4}`, "gi"),
+      (match, from) => from ? "over flere måneder" : "flere måneder")
+    .replace(new RegExp(`(den\\s+)?\\d{1,2}\\.\\s+(?:${infoMonths})\\s+\\d{3,4}`, "gi"), (match, den) =>
+      den ? (/^Den/.test(den) ? "Den dagen" : "den dagen") : "den dagen")
+    .replace(new RegExp(`(i\\s+)?(?:${infoMonths})\\s+\\d{3,4}`, "gi"), match =>
+      /^I\s/.test(match) ? "I denne perioden" : /^i\s/.test(match) ? "i denne perioden" : "denne perioden")
+    .replace(/\d{3,4}-(?:tallet|årene)\b/gi, "denne tiden")
+    .replace(/(^|[^A-Za-zÆØÅæøå])året\s+\d{3,4}(?:\s*f\.?\s*kr\.?)?/gi,
+      (match, boundary) => `${boundary}${/^[A-ZÆØÅ]/.test(match.slice(boundary.length)) ? "Denne dateringen" : "denne dateringen"}`)
+    .replace(/\b(rundt|omkring)\s+(?:år\s+)?\d{3,4}(?:\s*f\.?\s*kr\.?)?/gi, "omtrent da")
+    .replace(/\b(fra|før|etter|i|på|år)\s+(\d{3,4})(?:\s*f\.?\s*kr\.?)?/gi, (match, prefix) => {
+      const replacements = {
+        fra: "fra denne tiden",
+        før: "før dette",
+        etter: "etter dette",
+        i: "da",
+        på: "da",
+        år: "da"
+      };
+      const replacement = replacements[prefix.toLowerCase()];
+      return /^[A-ZÆØÅ]/.test(prefix) ? replacement[0].toUpperCase() + replacement.slice(1) : replacement;
+    })
+    .replace(/(?<![\d,])\d{3,4}(?![\d,])/g, (year, offset, remaining) => {
+      const before = remaining.slice(Math.max(0, offset - 2), offset);
+      if (/\d\s$/.test(before)) return year;
+      const after = remaining.slice(offset + year.length);
+      if (/^\s*(?:mennesker|menn|soldater|brukere|gisler|dollar|millioner|år\b)/i.test(after)) return year;
+      return offset === 0 ? "Det" : "da";
+    });
+  return sanitized.replace(/\uE000(\d+)\uE001/g, (placeholder, index) => quantities[Number(index)]);
+}
+
+function hideSourceEventYear(label, year) {
+  const yearText = String(Math.abs(year));
+  return label
+    .replace(new RegExp(`\\s*\\([^)]*\\b${yearText}\\b[^)]*\\)`, "g"), "")
+    .replace(new RegExp(`(^|[^\\d,])${yearText}(?![\\d,])`, "g"), "$1")
+    .trim();
+}
+
+for (const event of window.TIMELINE_EVENTS) {
+  event.info = hideEventDates(event.info || "");
+  event.sourceLabel = hideSourceEventYear(event.sourceLabel || "", event.year);
+}
+
 const PRECISE_TIMELINE_DATES = {
   G31: "1940-04-09",
   G32: "1945-09-02",

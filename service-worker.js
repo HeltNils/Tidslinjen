@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tidslinjen-static-v41';
+const CACHE_NAME = 'tidslinjen-static-v42';
 const APP_SHELL = [
   './',
   './index.html',
@@ -31,14 +31,14 @@ const APP_SHELL = [
   './assets/journey/space.png',
   './assets/journey/civilization.png',
   './assets/events/tananger-ungdomsskole.png',
-  './events.js',
+  './events.js?v=19',
   './learning.js',
   './achievements.js',
   './background.js',
   './game.js',
   './account.js',
   './username-policy.js',
-  './pwa.js?v=21',
+  './pwa.js?v=22',
   './manifest.webmanifest',
   './supabase-config.js?v=2',
   './app-icon.svg',
