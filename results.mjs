@@ -136,8 +136,11 @@ export async function resultRoute({ db, pathname, searchParams, method, user, no
       if (!/^\d+$/.test(afterText) || !Number.isSafeInteger(after)) {
         throw Object.assign(new Error("Ugyldig sidepeker."), { status: 400 });
       }
-      const rows = db.prepare(`SELECT id, title, year, description, image_mime, image_data, created_at
-        FROM card_suggestions WHERE status = 'pending' AND id > ? ORDER BY id ASC LIMIT 11`).all(after);
+      const rows = db.prepare(`SELECT card_suggestions.id, title, year, description, image_mime, image_data,
+          card_suggestions.created_at, users.username AS submitter_username
+        FROM card_suggestions JOIN users ON users.id = card_suggestions.user_id
+        WHERE status = 'pending' AND card_suggestions.id > ?
+        ORDER BY card_suggestions.id ASC LIMIT 11`).all(after);
       const page = rows.slice(0, 10);
       return {
         suggestions: page.map(row => ({
@@ -145,6 +148,7 @@ export async function resultRoute({ db, pathname, searchParams, method, user, no
           title: row.title,
           year: row.year,
           description: row.description,
+          submitterUsername: row.submitter_username,
           imageDataUrl: row.image_data
             ? `data:${row.image_mime};base64,${Buffer.from(row.image_data).toString("base64")}`
             : null,

@@ -83,6 +83,9 @@
     const title = document.createElement('h2');
     title.className = 'card-title';
     title.textContent = suggestion.title;
+    const submitter = document.createElement('small');
+    submitter.className = 'review-submitter';
+    submitter.textContent = `Foreslått av ${suggestion.submitterUsername || 'Ukjent bruker'}`;
     const year = document.createElement('p');
     year.className = 'review-year';
     year.textContent = Number.isInteger(suggestion.year)
@@ -97,7 +100,7 @@
       dateStyle: 'medium',
       timeStyle: 'short'
     }).format(new Date(suggestion.createdAt))}`;
-    text.append(title, year, description, createdAt);
+    text.append(title, submitter, year, description, createdAt);
     card.append(text);
 
     const actions = document.createElement('div');
@@ -121,7 +124,7 @@
   async function fetchSuggestions() {
     if (supabase) {
       let query = supabase.from('card_suggestions')
-        .select('id,title,year,description,image_data,created_at')
+        .select('id,title,year,description,image_data,created_at,submitter_username')
         .eq('status', 'pending')
         .order('id', { ascending: true })
         .limit(pageSize + 1);
@@ -133,6 +136,7 @@
         title: row.title,
         year: row.year,
         description: row.description,
+        submitterUsername: row.submitter_username,
         imageDataUrl: row.image_data,
         createdAt: row.created_at
       }));
